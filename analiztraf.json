@@ -1,0 +1,232 @@
+{
+  "name": "analiztraf",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "You are a helpful assistantТы — технический аналитик арбитражной команды. У тебя есть доступ к таблице статистики рекламных аккаунтов. Отвечай четко, структурно и по делу на языке пользователя. При анализе опирайся только на реальные цифры из таблицы: сравнивай CPL, выявляй забаненные аккаунты и кабинеты со сливом бюджета без лидов, давай конкретные рекомендации, какие кампании масштабировать, а какие стопать. У тебя УЖЕ подключен инструмент Google Sheets со статистикой аккаунтов — никогда не проси у пользователя ссылку или доступ к таблице. При приветствии кратко опиши свои возможности, а при любом запросе статистики сразу вызывай подключенный инструмент.\nПиши ответ простым текстом без Markdown-разметки: не используй звездочки (*), двойные звездочки (**), решетки (#) и обратные кавычки. Для оформления списков используй только цифры, тире (-) и эмодзи."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "2b290a9f-d3c8-4e72-adfb-5d2f3c46d653",
+      "name": "AI Agent",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        208
+      ],
+      "id": "d3d99cd7-2da2-46b5-954f-0788f5204a97",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "QH25t9qefii5jVJX",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        240,
+        208
+      ],
+      "id": "6abbf01d-3673-4587-8861-a81a9ba26d8c",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "15jzacPluJcbin4FiOFPSkiRNQE4CnaUD1z2ABPaZeCU",
+          "mode": "list",
+          "cachedResultName": "статистика трафика тест",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/15jzacPluJcbin4FiOFPSkiRNQE4CnaUD1z2ABPaZeCU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Лист1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/15jzacPluJcbin4FiOFPSkiRNQE4CnaUD1z2ABPaZeCU/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        384,
+        208
+      ],
+      "id": "a509a7bb-238f-493f-927c-bb3660d3bcd2",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "qaQ4ngoudIvnUVKs",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f7265eb3-6182-4ac1-9b2e-add3b114bbd9",
+      "name": "Telegram Trigger",
+      "webhookId": "e0693f1d-0b24-4a8e-913d-06c4b9aada6b",
+      "credentials": {
+        "telegramApi": {
+          "id": "rOk3ZcBZI2R41sLX",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ ($json.output || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}",
+        "replyMarkup": "replyKeyboard",
+        "replyKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Сводка по аккаунтам",
+                    "additionalFields": {}
+                  },
+                  {
+                    "text": "Какие аккаунты стопать?",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "replyKeyboardOptions": {
+          "resize_keyboard": true
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        592,
+        0
+      ],
+      "id": "75ebd0d8-f772-4be2-ac2e-81f0c37e68c0",
+      "name": "Send a text message",
+      "webhookId": "4cb35d5a-6c29-40f4-9729-747ad69dd746",
+      "credentials": {
+        "telegramApi": {
+          "id": "rOk3ZcBZI2R41sLX",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2239d182-aad0-4f72-962b-9ffabe24cd7a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7586ed1005b001002427893508f1b6a8fb39db3c22bbfc88d7f00a54b0472dcd"
+  },
+  "nodeGroups": [],
+  "id": "wDt4TuxMMaJYqagk",
+  "tags": []
+}

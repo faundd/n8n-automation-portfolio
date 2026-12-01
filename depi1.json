@@ -1,0 +1,262 @@
+{
+  "name": "depi1",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "3dc8e160-c183-45c7-b4f1-09f99d04b2a7",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e1e620c4-4388-4a67-9b77-872d5b5fe17d",
+      "name": "Webhook",
+      "webhookId": "3dc8e160-c183-45c7-b4f1-09f99d04b2a7"
+    },
+    {
+      "parameters": {
+        "url": "=https://open.er-api.com/v6/latest/{{ $json.query.currency }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "0ab38522-ba02-49c5-9ed6-99c3418023f4",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "url": "=http://ip-api.com/json/{{ $('Webhook').item.json.query.ip }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "4bad9721-37a0-47a7-8a74-6d40e20e7d7e",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "7af7529d-5edf-4eb7-8632-800fe64ad4b8",
+              "leftValue": "={{ $('Webhook').item.json.query.event }}",
+              "rightValue": "dep",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "b96c9d4a-3616-4e53-80fc-df2d9cae165b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "24312451-0a5e-4b2b-b626-3b0701ea7ae8",
+              "name": "click_id",
+              "value": "={{ $('Webhook').item.json.query.click_id }}",
+              "type": "string"
+            },
+            {
+              "id": "7b80e5c6-af3d-48c4-a20b-24232f3b1a4f",
+              "name": "sub_id",
+              "value": "={{ $('Webhook').item.json.query.sub_id }}",
+              "type": "string"
+            },
+            {
+              "id": "156cbefe-79a9-428f-924b-3eb4d4da25e8",
+              "name": "country",
+              "value": "={{ $('HTTP Request1').item.json.country }}",
+              "type": "string"
+            },
+            {
+              "id": "f11173cc-3325-495d-b0a8-8d11c607c12d",
+              "name": "isp",
+              "value": "={{ $('HTTP Request1').item.json.isp }}",
+              "type": "string"
+            },
+            {
+              "id": "ad285105-5125-4638-a0a8-500b200a9257",
+              "name": "payout_usd",
+              "value": "={{ Number(($('Webhook').item.json.query.amount * $('HTTP Request').item.json.rates.USD).toFixed(2)) }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "9df103a6-242f-4671-9e32-e272c14ecca4",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://httpbin.org/post",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer crm_secret_token_2026"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"transaction_id\": \"{{ $json.click_id }}\",\n  \"source\": \"{{ $json.sub_id }}\",\n  \"geo\": \"{{ $json.country }}\",\n  \"provider\": \"{{ $json.isp }}\",\n  \"revenue_usd\": {{ $json.payout_usd }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "e8ad0d9c-bc1b-4684-a503-300cd2ec2058",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "chatId": "465481849",
+        "text": "=💰 Новый депозит!\nГео: {{ $('Edit Fields').item.json.country }} ({{ $('Edit Fields').item.json.isp }})\nСумма: ${{ $('Edit Fields').item.json.payout_usd }}\nИсточник: {{ $('Edit Fields').item.json.sub_id }}\nID: {{ $('Edit Fields').item.json.click_id }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1344,
+        -96
+      ],
+      "id": "2a5a77cf-e918-4cad-93b1-18170449342e",
+      "name": "Send a text message",
+      "webhookId": "d0045819-cf52-4260-b0a1-3a4cfd996309",
+      "credentials": {
+        "telegramApi": {
+          "id": "rOk3ZcBZI2R41sLX",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "13fa2e8a-e265-4cab-846f-76140b42cf2a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7586ed1005b001002427893508f1b6a8fb39db3c22bbfc88d7f00a54b0472dcd"
+  },
+  "nodeGroups": [],
+  "id": "ALFfR045UKoKYSbT",
+  "tags": []
+}
