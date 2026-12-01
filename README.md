@@ -3,7 +3,7 @@
 Коллекция практических сценариев автоматизации на базе **n8n (Self-hosted in Docker)**: от интеграции автономных AI-агентов в Telegram до шлюзов обогащения лидов и пакетной обработки данных.
 
 **Автор:** Андрей Каратеев — Automation & AI Specialist  
-**Связаться:** [Telegram](https://t.me/твой_ник)
+**Связаться:** [Telegram](https://t.me/faundick)
 
 ![n8n](https://img.shields.io/badge/n8n-Workflow_Automation-FF6D5A?style=flat-square&logo=n8n)
 ![Docker](https://img.shields.io/badge/Docker-Self_Hosted-2496ED?style=flat-square&logo=docker)
